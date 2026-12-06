@@ -15,10 +15,11 @@ spec:
         app: api-gateway
     spec:
       imagePullSecrets:
-        - name: ghcr-pull-secret
+        - name: registry-pull-secret   # created by reusable-deploy; same name whatever the registry
       containers:
         - name: api-gateway
-          image: ghcr.io/walterdmt88-taskmanager/api-gateway:latest
+          # Placeholder only: CI replaces it with <registry>/<repo>:<commit-sha> via `kubectl set image`.
+          image: taskmanager/api-gateway:set-by-ci
           ports:
             - containerPort: 8080
           env:
