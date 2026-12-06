@@ -43,5 +43,8 @@
       "**/__tests__/**/*.test.ts"
     ],
     "coverageReporters": ["lcov"]
+  },
+  "overrides": {
+    "qs": "^6.16.1"
   }
 }
