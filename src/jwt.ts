@@ -1,10 +1,13 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 
+// The gateway is mounted at the root and registers both /users (nginx and the Ingress strip
+// /api before forwarding) and /api/users (direct callers), so the public check must accept both.
 function isPublic(req: Request): boolean {
-  if (req.method === 'POST' && req.path === '/users') return true;
-  if (req.method === 'POST' && req.path === '/auth/login') return true;
-  if (req.method === 'GET' && req.path.startsWith('/users/')) return true;
+  const path = req.path.replace(/^\/api(?=\/)/, '');
+  if (req.method === 'POST' && path === '/users') return true;
+  if (req.method === 'POST' && path === '/auth/login') return true;
+  if (req.method === 'GET' && path.startsWith('/users/')) return true;
   return false;
 }
 

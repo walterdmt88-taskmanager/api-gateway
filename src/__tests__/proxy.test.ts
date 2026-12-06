@@ -43,6 +43,37 @@ afterAll((done) => {
   userServer.close(() => taskServer.close(done));
 });
 
+describe('Proxy routing — without the /api prefix (nginx and the Ingress strip it)', () => {
+  it('POST /users is public and reaches user-service', async () => {
+    const res = await request(app)
+      .post('/users')
+      .send({ email: 'a@b.com', password: 'pass1234', full_name: 'A B' });
+
+    expect(res.status).toBe(201);
+    expect(res.body).toMatchObject({ id: 'abc' });
+  });
+
+  it('POST /auth/login is public and reaches user-service', async () => {
+    const res = await request(app).post('/auth/login').send({ email: 'a@b.com', password: 'pass1234' });
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ token: 'jwt123' });
+  });
+
+  it('GET /tasks without a token is rejected', async () => {
+    const res = await request(app).get('/tasks');
+
+    expect(res.status).toBe(401);
+  });
+
+  it('GET /tasks with a valid token reaches task-service', async () => {
+    const res = await request(app).get('/tasks').set('Authorization', `Bearer ${validToken}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual([{ id: 't1', title: 'Do stuff' }]);
+  });
+});
+
 describe('Proxy routing — user-service (public)', () => {
   it('POST /api/users → user-service/users', async () => {
     const res = await request(app)
