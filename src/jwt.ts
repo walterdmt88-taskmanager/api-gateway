@@ -7,7 +7,8 @@ function isPublic(req: Request): boolean {
   const path = req.path.replace(/^\/api(?=\/)/, '');
   if (req.method === 'POST' && path === '/users') return true;
   if (req.method === 'POST' && path === '/auth/login') return true;
-  if (req.method === 'GET' && path.startsWith('/users/')) return true;
+  // Only registration and login are public. GET /users/:id is internal to user-service
+  // (see its CLAUDE.md); it needs a valid token like every other route.
   return false;
 }
 
