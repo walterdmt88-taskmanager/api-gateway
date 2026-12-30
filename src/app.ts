@@ -1,4 +1,4 @@
-import express from 'express';
+import express, { NextFunction, Request, Response } from 'express';
 import morgan from 'morgan';
 import { jwtMiddleware } from './jwt';
 import { createProxyRouter } from './proxy';
@@ -28,5 +28,22 @@ app.get('/health', (_req, res) => {
 
 app.use(jwtMiddleware);
 app.use(createProxyRouter());
+
+// Must be registered last. Without it Express answers errors with an HTML page that includes
+// the stack trace (it only hides it when NODE_ENV=production, which this image does not set).
+app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
+  if (res.headersSent) return next(err);
+
+  console.error('[gateway] Request failed:', err);
+
+  // Body-parser and similar middleware tag client mistakes with a 4xx status; keep those.
+  const status = (err as { status?: number })?.status;
+  if (typeof status === 'number' && status >= 400 && status < 500) {
+    return res.status(status).json({ error: 'bad_request' });
+  }
+
+  // Everything else reaching here is a proxied call that failed (connection refused, bad body).
+  return res.status(502).json({ error: 'upstream_unavailable' });
+});
 
 export default app;
