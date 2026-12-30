@@ -92,12 +92,26 @@ describe('Proxy routing — user-service (public)', () => {
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ token: 'jwt123' });
   });
+});
 
-  it('GET /api/users/:id → user-service/users/:id', async () => {
-    const res = await request(app).get('/api/users/u1');
+describe('JWT middleware — GET /users/:id is not public', () => {
+  it.each(['/users/u1', '/api/users/u1'])('GET %s without a token → 401', async (path) => {
+    const res = await request(app).get(path);
+
+    expect(res.status).toBe(401);
+  });
+
+  it.each(['/users/u1', '/api/users/u1'])('GET %s with a valid token reaches user-service', async (path) => {
+    const res = await request(app).get(path).set('Authorization', `Bearer ${validToken}`);
 
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ id: 'u1' });
+  });
+
+  it('POST /users stays public (registration)', async () => {
+    const res = await request(app).post('/users').send({ email: 'a@b.com', password: 'pass1234', full_name: 'A B' });
+
+    expect(res.status).toBe(201);
   });
 });
 
